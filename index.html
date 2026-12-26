@@ -103,7 +103,7 @@ ${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div>${esc(c)}: ${mone
 income(){const l=D.tx.filter(is('in')).sort((a,b)=>b.date.localeCompare(a.date));
 return `<h2>الدخل</h2><form data-f="tx"><input type="hidden" name="type" value="in">${sel('note',['فلوس الشغل','فلوس كانت معايا','دخل إضافي','أخرى'].map(v=>[v,v]))}${amt()}${date()}<button class="go">سجّل الدخل</button></form>${l.map(txRow).join('')||'<p class="mute">لسه مفيش دخل متسجل.</p>'}`},
 tx(){return `<h2>المصاريف</h2><form data-f="tx"><input type="hidden" name="type" value="out">${amt()}${sel('cat',cats.map(c=>[c,c]))}<input name="note" placeholder="ملاحظة (اختياري)">${date()}<button class="go">سجّل</button></form>
-<h2>مصاريف ${month}</h2>${D.tx.filter(t=>t.date.startsWith(month)&&t.type!=='in').sort((a,b)=>b.date.localeCompare(a.date)).map(txRow).join('')||'<p class="mute">مفيش مصاريف.</p>'}`},
+<h2>مصاريف ${month}</h2>${D.tx.filter(t=>t.date.startsWith(month)&&t.type==='out').sort((a,b)=>b.date.localeCompare(a.date)).map(txRow).join('')||'<p class="mute">مفيش مصاريف.</p>'}`},
 bills(){const pay=(x,done)=>done?'':`<button class="go" data-pay="${esc(x.id)}">ادفع ${money(x.amt)}</button>`;
 const groups=[...new Set(D.inst.map(i=>i.prov||'أخرى'))];
 return `<h2>الأقساط</h2>${groups.map(g=>{const l=D.inst.filter(i=>(i.prov||'أخرى')===g);return `<h2>${esc(g)} <span class="mute">${money(l.filter(i=>paid(i)<i.count).reduce((a,i)=>a+i.amt,0))} شهريًا</span></h2>`+l.map(i=>{const p=paid(i);return row(esc(i.name),`مدفوع ${p} من ${i.count} | باقي ${money((i.count-p)*i.amt)}${paidNow(i)?' | اتدفع الشهر ده':''}`,pay(i,p>=i.count)+del('book',i.id))}).join('')}).join('')}
