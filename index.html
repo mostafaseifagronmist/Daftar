@@ -93,12 +93,12 @@ home(){const m=t=>t.date.startsWith(month),inc=sum(t=>m(t)&&t.type==='in'),out=s
 s=D.goals.reduce((a,g)=>a+saved(g.id),0),tr=people().reduce((a,p)=>a+held(p),0),av=mine(),by={};
 const owe=dir=>D.debts.filter(d=>d.dir===dir).reduce((a,d)=>a+left(d),0);
 D.tx.filter(t=>m(t)&&t.type==='out').forEach(t=>by[t.cat]=(by[t.cat]||0)+t.amt);
-return `<div class="big">المتاح<b class="${av<0?'bad':''}">${money(av)}</b><span class="mute">التحويش: ${money(s)}</span>
-<div class="trust">أمانات (مش فلوسك): <strong>${money(tr)}</strong></div>
-<div>إجمالي اللي في العهدة: <strong>${money(av+s+tr)}</strong></div></div>
+return `<div class="big">المتاح<b class="${av<0?'bad':''}">${money(av)}</b><span class="mute">الحصالة: ${money(s)}</span>
+<div class="trust">الأمانات: <strong>${money(tr)}</strong></div>
+<div>كل الفلوس اللي معاك: <strong>${money(av+s+tr)}</strong></div></div>
 ${row('ديون عليك','',money(owe('on')))}${row('ديون ليك','',money(owe('for')))}
 <h2>ملخص الشهر</h2><input type="month" id="month" value="${month}" aria-label="الشهر">
-${row('الدخل','',money(inc))}${row('المصروفات والأقساط','',money(out))}
+${row('الدخل','',money(inc))}${row('المصاريف','',money(out))}
 ${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div>${esc(c)}: ${money(v)}<progress max="${out}" value="${v}"></progress></div>`).join('')}`},
 tx(){return `<form data-f="tx">${sel('type',[['out','مصروف'],['in','دخل']])}${amt()}${sel('cat',cats.map(c=>[c,c]))}<input name="note" placeholder="ملاحظة (اختياري)">${date()}<button class="go">سجّل</button></form>
 <h2>عمليات ${month}</h2>${D.tx.filter(t=>t.date.startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date)).map(txRow).join('')||'<p class="mute">مفيش عمليات.</p>'}`},
@@ -112,14 +112,14 @@ return `<h2>الأقساط</h2>${groups.map(g=>{const l=D.inst.filter(i=>(i.prov
 dues(){const list=D.fix.concat(D.inst.filter(i=>paid(i)<i.count||paidNow(i))),done=list.filter(paidNow),
 paidSum=D.tx.filter(t=>t.date.startsWith(today().slice(0,7))&&done.some(x=>x.id===t.ref)).reduce((a,t)=>a+t.amt,0),
 rest=list.filter(x=>!paidNow(x)).reduce((a,x)=>a+x.amt,0);
-return `<h2>التزامات الشهر ده</h2>${row('اتدفع','',money(paidSum))}${row('لسه عليك','شامل الأقساط',`<b class="bad">${money(rest)}</b>`)}
+return `<h2>الالتزامات</h2>${row('اتدفع','',money(paidSum))}${row('لسه عليك','شامل الأقساط',`<b class="bad">${money(rest)}</b>`)}
 ${D.fix.concat().sort((a,b)=>(a.day||32)-(b.day||32)).map(x=>row(esc(x.name),(x.day?'يوم '+x.day+' | ':'')+(paidNow(x)?'اتدفع':'متوقع '+money(x.amt)),(paidNow(x)?'':`<input id="p-${esc(x.id)}" inputmode="decimal" value="${x.amt}" aria-label="المبلغ الفعلي" style="width:90px"><button class="go" data-pay="${esc(x.id)}">ادفع</button>`)+del('book',x.id))).join('')||'<p class="mute">ضيف أول التزام من تحت.</p>'}
 <h2>ضيف التزام شهري</h2><form data-f="fix">${sel('type',['إيجار','مياه','كهربا','غاز','إنترنت','موبايل','تليفون أرضي','مدارس ودروس','جمعية','أخرى'].map(v=>[v,v]))}<input name="name" placeholder="تفاصيل أو اسم تاني (اختياري)">${amt('المبلغ المتوقع')}<input name="day" inputmode="numeric" placeholder="يوم الدفع في الشهر (اختياري)"><button class="go">ضيف</button></form>`},
-debts(){return `<h2>المديونيات</h2>${D.debts.map(d=>row(esc(d.name),`${d.dir==='on'?'عليك':'ليك'} | أصل الدين ${money(d.amt)} | ${esc(d.date)}`,`<b class="${d.dir==='on'?'bad':''}">${money(left(d))}</b>${del('book',d.id)}`)).join('')||'<p class="mute">مفيش مديونيات.</p>'}
+debts(){return `<h2>الديون</h2>${D.debts.map(d=>row(esc(d.name),`${d.dir==='on'?'عليك':'ليك'} | أصل الدين ${money(d.amt)} | ${esc(d.date)}`,`<b class="${d.dir==='on'?'bad':''}">${money(left(d))}</b>${del('book',d.id)}`)).join('')||'<p class="mute">مفيش مديونيات.</p>'}
 <form data-f="debt">${field('name','اسم الشخص')}${sel('dir',[['on','دين عليا'],['for','دين ليا']])}${amt()}${date()}${sel('cash',[['no','دين قديم (الرصيد ما يتغيرش)'],['yes','الفلوس اتحركت دلوقتي']])}<button class="go">سجّل الدين</button></form>
 ${D.debts.some(d=>left(d)>0)?`<h2>سداد</h2><form data-f="dpay">${sel('ref',D.debts.filter(d=>left(d)>0).map(d=>[d.id,`${d.name} (${d.dir==='on'?'عليك':'ليك'} ${money(left(d))})`]))}${amt()}<button class="go">سجّل السداد</button></form>`:''}
 ${D.tx.filter(is('borrow','lend','dpay','dget')).map(txRow).join('')}`},
-save(){return `<h2>التحويش</h2>${D.goals.map(g=>row(esc(g.name),g.target?'الهدف '+money(g.target):'',`<b>${money(saved(g.id))}</b>${del('book',g.id)}`)).join('')}
+save(){return `<h2>الحصالة</h2>${D.goals.map(g=>row(esc(g.name),g.target?'الهدف '+money(g.target):'',`<b>${money(saved(g.id))}</b>${del('book',g.id)}`)).join('')}
 <form data-f="goal">${field('name','اسم التحويشة')}<input name="target" inputmode="decimal" placeholder="الهدف (اختياري)"><button class="go">ضيف تحويشة</button></form>
 ${D.goals.length?`<form data-f="move">${sel('ref',D.goals.map(g=>[g.id,g.name]))}${sel('type',[['save','أحط'],['unsave','أسحب']])}${amt()}<button class="go">سجّل</button></form>`:''}${D.tx.filter(is('save','unsave')).map(txRow).join('')}`},
 trust(){return `<h2>الأمانات</h2>${people().map(p=>row(esc(p),'ليه عندك',money(held(p)))).join('')}
@@ -127,7 +127,7 @@ trust(){return `<h2>الأمانات</h2>${people().map(p=>row(esc(p),'ليه ع
 backup(){let old=null;try{old=localStorage.getItem('daftar-v1')}catch(e){}
 return `${old?'<p><button class="go" data-act="old">انقل بياناتي القديمة من الموبايل ده لحساب مصطفى</button></p>':''}<h2>نسخة احتياطية</h2><textarea id="bk" rows="6" dir="ltr" aria-label="النسخة"></textarea><p><button class="go" data-act="copy">انسخ كل البيانات</button> <button data-act="restore">استرجاع</button></p>`}};
 function render(){dirty=false;KINDS.forEach(k=>D[k]=all.filter(x=>x.k===k&&x.p===who));
-$('#nav').innerHTML=[['h','مصطفى'],['w','أروى']].map(([k,l])=>`<button data-who="${k}" class="${k===who?'on':''}" style="flex:1">${l}</button>`).join('')+'<div style="width:100%"></div>'+[['home','الرئيسية'],['tx','يومية'],['dues','التزامات'],['bills','أقساط'],['debts','ديون'],['save','تحويش'],['trust','أمانات'],['backup','نسخ']].map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}</button>`).join('');
+$('#nav').innerHTML=[['h','مصطفى'],['w','أروى']].map(([k,l])=>`<button data-who="${k}" class="${k===who?'on':''}" style="flex:1">${l}</button>`).join('')+'<div style="width:100%"></div>'+[['home','البيت'],['tx','المصاريف'],['dues','الالتزامات'],['bills','أقساط'],['debts','الديون'],['save','الحصالة'],['trust','أمانات'],['backup','نسخة أمان']].map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}</button>`).join('');
 $('#view').innerHTML=ready?views[tab]():'<p class="mute">جاري تحميل البيانات...</p>'}
 const fail=()=>msg('ما اتحفظش. اتأكد من النت وإن الإيميل ده مسموح له في قواعد Firestore.');
 const put=(o,c='book')=>db.collection(c).doc(o.id).set(o).catch(fail);
