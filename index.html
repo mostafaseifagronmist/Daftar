@@ -98,10 +98,10 @@ return `<div class="big">المتاح<b class="${av<0?'bad':''}">${money(av)}</b
 <div>كل الفلوس اللي معاك: <strong>${money(av+s+tr)}</strong></div></div>
 ${row('ديون عليك','',money(owe('on')))}${row('ديون ليك','',money(owe('for')))}
 <h2>ملخص الشهر</h2><input type="month" id="month" value="${month}" aria-label="الشهر">
-${row('الدخل','',money(inc))}${row('المصاريف','',money(out))}
+${(()=>{const w=D.tx.filter(t=>m(t)&&t.type==='in'&&['فلوس الشغل','مرتب'].includes(t.note)),ws=w.reduce((a,t)=>a+t.amt,0);return row('فلوس الشغل','أيام متسجلة: '+new Set(w.map(t=>t.date)).size,`<b>${money(ws)}</b>`)+row('دخل تاني','',money(inc-ws))})()}${row('إجمالي الدخل','',money(inc))}${row('المصاريف','',money(out))}
 ${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div>${esc(c)}: ${money(v)}<progress max="${out}" value="${v}"></progress></div>`).join('')}`},
 income(){const l=D.tx.filter(is('in')).sort((a,b)=>b.date.localeCompare(a.date));
-return `<h2>الدخل</h2><form data-f="tx"><input type="hidden" name="type" value="in">${sel('note',['مرتب','فلوس كانت معايا','دخل إضافي','أخرى'].map(v=>[v,v]))}${amt()}${date()}<button class="go">سجّل الدخل</button></form>${l.map(txRow).join('')||'<p class="mute">لسه مفيش دخل متسجل.</p>'}`},
+return `<h2>الدخل</h2><form data-f="tx"><input type="hidden" name="type" value="in">${sel('note',['فلوس الشغل','فلوس كانت معايا','دخل إضافي','أخرى'].map(v=>[v,v]))}${amt()}${date()}<button class="go">سجّل الدخل</button></form>${l.map(txRow).join('')||'<p class="mute">لسه مفيش دخل متسجل.</p>'}`},
 tx(){return `<h2>المصاريف</h2><form data-f="tx"><input type="hidden" name="type" value="out">${amt()}${sel('cat',cats.map(c=>[c,c]))}<input name="note" placeholder="ملاحظة (اختياري)">${date()}<button class="go">سجّل</button></form>
 <h2>مصاريف ${month}</h2>${D.tx.filter(t=>t.date.startsWith(month)&&t.type!=='in').sort((a,b)=>b.date.localeCompare(a.date)).map(txRow).join('')||'<p class="mute">مفيش مصاريف.</p>'}`},
 bills(){const pay=(x,done)=>done?'':`<button class="go" data-pay="${esc(x.id)}">ادفع ${money(x.amt)}</button>`;
